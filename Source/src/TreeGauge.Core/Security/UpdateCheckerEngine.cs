@@ -59,7 +59,7 @@ namespace TreeGaugeCore
     // =========================================================================
     public static class UpdateCheckerEngine
     {
-        public const string CurrentVersion = "1.0.0";
+        public const string CurrentVersion = "1.0.1";
         public const string LatestReleaseApiUrl = "https://api.github.com/repos/adon-lab/Treegauge/releases/latest";
         public const string ReleasesPageUrl = "https://github.com/adon-lab/Treegauge/releases";
         private const string UpdateUserAgent = "NONISV|TreeGauge|TreeGauge/1.0";

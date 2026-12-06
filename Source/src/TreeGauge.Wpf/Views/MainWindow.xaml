@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="TreeGauge 1.0.0 — Analyseur de Stockage Entreprise (Local / SMB / SharePoint)"
+        Title="TreeGauge 1.0.1 — Analyseur de Stockage Entreprise (Local / SMB / SharePoint)"
         Height="840" Width="1400" MinHeight="600" MinWidth="960"
         ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterScreen"
@@ -3410,7 +3410,7 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock x:Name="LblAideTitle" Text="TreeGauge 1.0.0 — Aide rapide &amp; Guide pratique" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgKpiBlue}"/>
+                                        <TextBlock x:Name="LblAideTitle" Text="TreeGauge 1.0.1 — Aide rapide &amp; Guide pratique" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgKpiBlue}"/>
                                         <TextBlock x:Name="LblAideSubtitle" Text="Analyseur d'espace disque haute performance sans droits administrateur pour lecteurs locaux, partages réseau SMB et bibliothèques SharePoint." Foreground="{DynamicResource FgKpiBlue}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </DockPanel>

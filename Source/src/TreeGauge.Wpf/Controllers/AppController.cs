@@ -1192,16 +1192,13 @@ namespace TreeGaugeWpf
 "</WrapPanel></StackPanel></Border>" +
 
 "<Border Background=\"" + bgCard + "\" BorderBrush=\"" + bdCard + "\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"12,9\" Margin=\"0,0,0,12\"><StackPanel>" +
-"<DockPanel Margin=\"0,0,0,6\">" +
-"<StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\" VerticalAlignment=\"Center\">" +
-"<Button x:Name=\"BtnSetCheckUpdatesNow\" Content=\"" + XmlEsc(isEn ? "🔍 Check for updates" : "🔍 Rechercher une mise à jour") + "\" Height=\"28\" Padding=\"11,0\" Margin=\"0,0,6,0\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>" +
-"<Button x:Name=\"BtnSetOpenReleases\" Content=\"" + XmlEsc(isEn ? "🌐 Releases" : "🌐 Releases") + "\" Height=\"28\" Padding=\"10,0\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\" ToolTip=\"" + XmlEsc(UpdateCheckerEngine.ReleasesPageUrl) + "\"/>" +
-"</StackPanel>" +
-"<StackPanel VerticalAlignment=\"Center\">" +
-"<TextBlock Text=\"" + XmlEsc(isEn ? ("🔄 Application Updates (Installed: v" + UpdateCheckerEngine.CurrentVersion + ")") : ("🔄 Mises à jour de l'application (Installée : v" + UpdateCheckerEngine.CurrentVersion + ")")) + "\" FontWeight=\"Bold\" Foreground=\"" + fgPri + "\"/>" +
-"<TextBlock x:Name=\"LblSetUpdateStatus\" Text=\"" + XmlEsc(TreeGaugePolicy.IsUpdateCheckDisabled ? (isEn ? "🔒 Disabled by corporate GPO (DisableUpdateCheck / OtHardenedMode)." : "🔒 Désactivé par stratégie d'entreprise GPO (DisableUpdateCheck / OtHardenedMode).") : (isEn ? "Source: official GitHub Releases (TLS 1.2/1.3, mandatory SHA-256 verification)." : "Source : GitHub Releases officiel (TLS 1.2/1.3, contrôle SHA-256 obligatoire).")) + "\" FontSize=\"11\" Foreground=\"" + fgMut + "\" TextWrapping=\"Wrap\" Margin=\"0,2,0,0\"/>" +
-"</StackPanel></DockPanel>" +
-"<CheckBox x:Name=\"ChkSetCheckUpdatesOnStartup\" Content=\"" + XmlEsc(isEn ? "Automatically check for updates at startup (GitHub Releases)" : "Vérifier automatiquement les mises à jour au lancement (GitHub Releases)") + "\" Foreground=\"" + fgPri + "\" FontWeight=\"SemiBold\" Margin=\"0,2,0,0\"/>" +
+"<TextBlock Text=\"" + XmlEsc(isEn ? ("🔄 Application Updates (Installed: v" + UpdateCheckerEngine.CurrentVersion + ")") : ("🔄 Mises à jour de l'application (Installée : v" + UpdateCheckerEngine.CurrentVersion + ")")) + "\" FontWeight=\"Bold\" Foreground=\"" + fgPri + "\" TextWrapping=\"Wrap\"/>" +
+"<TextBlock x:Name=\"LblSetUpdateStatus\" Text=\"" + XmlEsc(TreeGaugePolicy.IsUpdateCheckDisabled ? (isEn ? "🔒 Disabled by corporate GPO (DisableUpdateCheck / OtHardenedMode)." : "🔒 Désactivé par stratégie d'entreprise GPO (DisableUpdateCheck / OtHardenedMode).") : (isEn ? "Source: official GitHub Releases (TLS 1.2/1.3, mandatory SHA-256 verification)." : "Source : GitHub Releases officiel (TLS 1.2/1.3, contrôle SHA-256 obligatoire).")) + "\" FontSize=\"11\" Foreground=\"" + fgMut + "\" TextWrapping=\"Wrap\" Margin=\"0,3,0,8\"/>" +
+"<WrapPanel Orientation=\"Horizontal\" Margin=\"0,0,0,8\">" +
+"<Button x:Name=\"BtnSetCheckUpdatesNow\" Content=\"" + XmlEsc(isEn ? "🔍 Check for updates" : "🔍 Rechercher une mise à jour") + "\" Height=\"28\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>" +
+"<Button x:Name=\"BtnSetOpenReleases\" Content=\"" + XmlEsc(isEn ? "🌐 GitHub Releases" : "🌐 GitHub Releases") + "\" Height=\"28\" Padding=\"11,0\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\" ToolTip=\"" + XmlEsc(UpdateCheckerEngine.ReleasesPageUrl) + "\"/>" +
+"</WrapPanel>" +
+"<CheckBox x:Name=\"ChkSetCheckUpdatesOnStartup\" Content=\"" + XmlEsc(isEn ? "Automatically check for updates at startup (GitHub Releases)" : "Vérifier automatiquement les mises à jour au lancement (GitHub Releases)") + "\" Foreground=\"" + fgPri + "\" FontWeight=\"SemiBold\"/>" +
 "</StackPanel></Border>" +
 
 "<DockPanel><StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\">" +

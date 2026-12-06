@@ -2,9 +2,9 @@
   <PropertyGroup>
     <Company>TreeGauge</Company>
     <Product>TreeGauge Enterprise Storage Analyzer</Product>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.1</Version>
+    <AssemblyVersion>1.0.1.0</AssemblyVersion>
+    <FileVersion>1.0.1.0</FileVersion>
     <Copyright>Copyright (c) 2026 TreeGauge</Copyright>
     <LangVersion>12.0</LangVersion>
     <ImplicitUsings>disable</ImplicitUsings>
