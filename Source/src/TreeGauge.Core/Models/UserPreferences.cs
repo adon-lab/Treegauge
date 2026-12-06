@@ -71,6 +71,7 @@ namespace TreeGaugeCore
         public string GlobalExportDir { get; set; }
         public bool AutoSaveToGlobalExportDir { get; set; }
         public bool OpenHtmlAfterExport { get; set; }
+        public bool CheckUpdatesOnStartup { get; set; }
         public string StorageExplorerPath { get; set; }
         public string PreferredSharePointMode { get; set; }
         public string Language { get; set; }

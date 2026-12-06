@@ -24,6 +24,7 @@ namespace TreeGaugeCore
         public static bool ForceAiPseudonymize { get; private set; }
         public static bool IsAzureDisabled { get; private set; }
         public static bool IsSharePointDisabled { get; private set; }
+        public static bool IsUpdateCheckDisabled { get; private set; }
         public static bool IsAutoDownloadDisabled { get; private set; }
 
         static TreeGaugePolicy()
@@ -39,6 +40,7 @@ namespace TreeGaugeCore
             ForceAiPseudonymize = ot || (ReadDword("PseudonymizeAI") == 1);
             IsAzureDisabled = ot || (ReadDword("DisableAzure") == 1);
             IsSharePointDisabled = ot || (ReadDword("DisableSharePoint") == 1);
+            IsUpdateCheckDisabled = ot || (ReadDword("DisableUpdateCheck") == 1);
             // Sécurité : tout téléchargement automatique est supprimé et bloqué par défaut
             IsAutoDownloadDisabled = true;
         }
@@ -68,6 +70,7 @@ namespace TreeGaugeCore
             if (ForceAiPseudonymize) active.Add("PseudonymizeAI");
             if (IsAzureDisabled) active.Add("DisableAzure");
             if (IsSharePointDisabled) active.Add("DisableSharePoint");
+            if (IsUpdateCheckDisabled) active.Add("DisableUpdateCheck");
             if (active.Count == 0)
                 return isEn ? "No HKLM GPO restriction active (default enterprise mode)." : "Aucune restriction GPO HKLM active (mode entreprise standard).";
             return (isEn ? "Active GPO policies: " : "Stratégies GPO actives : ") + string.Join(", ", active.ToArray());

@@ -227,6 +227,8 @@ namespace TreeGaugeWpf
         private string _globalExportDir = "";
         private bool _autoSaveToGlobalExportDir = true;
         private bool _openHtmlAfterExport = true;
+        private bool _checkUpdatesOnStartup = false;
+        private bool _isCheckingUpdates = false;
         private string _preferredSharePointMode = "OneDrive";
         private string _changelogCategory = "All";
 
@@ -1101,13 +1103,13 @@ namespace TreeGaugeWpf
             string xaml =
 "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" " +
 "Title=\"" + XmlEsc(isEn ? (firstRunMandatory ? "TreeGauge — Initial Setup" : "TreeGauge — Global Settings") : (firstRunMandatory ? "TreeGauge — Configuration initiale" : "TreeGauge — Réglages globaux")) + "\" " +
-"Width=\"680\" SizeToContent=\"Height\" MinWidth=\"580\" ResizeMode=\"NoResize\" WindowStartupLocation=\"CenterOwner\" ShowInTaskbar=\"False\" " +
+"Width=\"680\" SizeToContent=\"Height\" MaxHeight=\"760\" MinWidth=\"580\" ResizeMode=\"NoResize\" WindowStartupLocation=\"CenterOwner\" ShowInTaskbar=\"False\" " +
 "Background=\"" + bgApp + "\" Foreground=\"" + fgPri + "\" FontFamily=\"Segoe UI Variable, Segoe UI\" FontSize=\"12.5\">" +
 "<Window.Resources><Style TargetType=\"ComboBoxItem\"><Setter Property=\"Background\" Value=\"" + bgPopup + "\"/><Setter Property=\"Foreground\" Value=\"" + fgPri + "\"/><Setter Property=\"Padding\" Value=\"7,4\"/>" +
 "<Setter Property=\"Template\"><Setter.Value><ControlTemplate TargetType=\"ComboBoxItem\"><Border x:Name=\"CbBd\" Background=\"{TemplateBinding Background}\" Padding=\"{TemplateBinding Padding}\"><ContentPresenter/></Border>" +
 "<ControlTemplate.Triggers><Trigger Property=\"IsHighlighted\" Value=\"True\"><Setter TargetName=\"CbBd\" Property=\"Background\" Value=\"" + bgSel + "\"/><Setter Property=\"Foreground\" Value=\"" + fgSel + "\"/></Trigger></ControlTemplate.Triggers>" +
 "</ControlTemplate></Setter.Value></Setter></Style></Window.Resources>" +
-"<StackPanel Margin=\"16\">" +
+"<ScrollViewer VerticalScrollBarVisibility=\"Auto\" HorizontalScrollBarVisibility=\"Disabled\"><StackPanel Margin=\"16\">" +
 "<Border Background=\"" + bgBan + "\" BorderBrush=\"" + bdBan + "\" BorderThickness=\"1.2\" CornerRadius=\"8\" Padding=\"12,9\" Margin=\"0,0,0,10\"><StackPanel>" +
 "<TextBlock Text=\"" + XmlEsc(headerTitle) + "\" FontSize=\"14.5\" FontWeight=\"Bold\" Foreground=\"" + fgBan + "\"/>" +
 "<TextBlock Text=\"" + XmlEsc(headerSub) + "\" Foreground=\"" + fgBan + "\" TextWrapping=\"Wrap\" Margin=\"0,3,0,0\" FontSize=\"11.5\"/>" +
@@ -1168,7 +1170,7 @@ namespace TreeGaugeWpf
 "</ComboBox></StackPanel>" +
 "</Grid></Border>" +
 
-"<Border Background=\"" + bgCard + "\" BorderBrush=\"" + bdCard + "\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"12,9\" Margin=\"0,0,0,12\"><StackPanel>" +
+"<Border Background=\"" + bgCard + "\" BorderBrush=\"" + bdCard + "\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"12,9\" Margin=\"0,0,0,9\"><StackPanel>" +
 "<DockPanel Margin=\"0,0,0,7\">" +
 "<StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\" VerticalAlignment=\"Center\">" +
 "<TextBlock Text=\"" + XmlEsc(isEn ? "Auto-rotation:" : "Rotation auto :") + "\" FontWeight=\"SemiBold\" Foreground=\"" + fgMut + "\" VerticalAlignment=\"Center\" Margin=\"0,0,6,0\" FontSize=\"11.5\"/>" +
@@ -1189,10 +1191,23 @@ namespace TreeGaugeWpf
 "<Button x:Name=\"BtnSetOpenAppData\" Height=\"28\" Padding=\"11,0\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\"><StackPanel Orientation=\"Horizontal\" VerticalAlignment=\"Center\"><Image Source=\"{StaticResource Win11ShellFolderImg}\" Width=\"14\" Height=\"14\" Margin=\"0,0,6,0\" RenderOptions.BitmapScalingMode=\"HighQuality\"/><TextBlock Text=\"Config (%APPDATA%\\TreeGauge)\" VerticalAlignment=\"Center\"/></StackPanel></Button>" +
 "</WrapPanel></StackPanel></Border>" +
 
+"<Border Background=\"" + bgCard + "\" BorderBrush=\"" + bdCard + "\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"12,9\" Margin=\"0,0,0,12\"><StackPanel>" +
+"<DockPanel Margin=\"0,0,0,6\">" +
+"<StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\" VerticalAlignment=\"Center\">" +
+"<Button x:Name=\"BtnSetCheckUpdatesNow\" Content=\"" + XmlEsc(isEn ? "🔍 Check for updates" : "🔍 Rechercher une mise à jour") + "\" Height=\"28\" Padding=\"11,0\" Margin=\"0,0,6,0\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>" +
+"<Button x:Name=\"BtnSetOpenReleases\" Content=\"" + XmlEsc(isEn ? "🌐 Releases" : "🌐 Releases") + "\" Height=\"28\" Padding=\"10,0\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\" ToolTip=\"" + XmlEsc(UpdateCheckerEngine.ReleasesPageUrl) + "\"/>" +
+"</StackPanel>" +
+"<StackPanel VerticalAlignment=\"Center\">" +
+"<TextBlock Text=\"" + XmlEsc(isEn ? ("🔄 Application Updates (Installed: v" + UpdateCheckerEngine.CurrentVersion + ")") : ("🔄 Mises à jour de l'application (Installée : v" + UpdateCheckerEngine.CurrentVersion + ")")) + "\" FontWeight=\"Bold\" Foreground=\"" + fgPri + "\"/>" +
+"<TextBlock x:Name=\"LblSetUpdateStatus\" Text=\"" + XmlEsc(TreeGaugePolicy.IsUpdateCheckDisabled ? (isEn ? "🔒 Disabled by corporate GPO (DisableUpdateCheck / OtHardenedMode)." : "🔒 Désactivé par stratégie d'entreprise GPO (DisableUpdateCheck / OtHardenedMode).") : (isEn ? "Source: official GitHub Releases (TLS 1.2/1.3, mandatory SHA-256 verification)." : "Source : GitHub Releases officiel (TLS 1.2/1.3, contrôle SHA-256 obligatoire).")) + "\" FontSize=\"11\" Foreground=\"" + fgMut + "\" TextWrapping=\"Wrap\" Margin=\"0,2,0,0\"/>" +
+"</StackPanel></DockPanel>" +
+"<CheckBox x:Name=\"ChkSetCheckUpdatesOnStartup\" Content=\"" + XmlEsc(isEn ? "Automatically check for updates at startup (GitHub Releases)" : "Vérifier automatiquement les mises à jour au lancement (GitHub Releases)") + "\" Foreground=\"" + fgPri + "\" FontWeight=\"SemiBold\" Margin=\"0,2,0,0\"/>" +
+"</StackPanel></Border>" +
+
 "<DockPanel><StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\">" +
 "<Button x:Name=\"BtnSetCancel\" Content=\"" + XmlEsc(firstRunMandatory ? (isEn ? "Exit" : "Quitter") : (isEn ? "Cancel" : "Annuler")) + "\" IsCancel=\"True\" MinWidth=\"95\" Height=\"30\" Margin=\"0,0,8,0\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\"/>" +
 "<Button x:Name=\"BtnSetSave\" Content=\"" + XmlEsc(isEn ? "Save & Continue" : "Enregistrer") + "\" IsDefault=\"True\" MinWidth=\"120\" Height=\"30\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>" +
-"</StackPanel><TextBlock x:Name=\"LblSetErr\" Text=\"\" Foreground=\"#EF4444\" FontWeight=\"SemiBold\" VerticalAlignment=\"Center\" TextWrapping=\"Wrap\" Margin=\"0,0,10,0\"/></DockPanel></StackPanel></Window>";
+"</StackPanel><TextBlock x:Name=\"LblSetErr\" Text=\"\" Foreground=\"#EF4444\" FontWeight=\"SemiBold\" VerticalAlignment=\"Center\" TextWrapping=\"Wrap\" Margin=\"0,0,10,0\"/></DockPanel></StackPanel></ScrollViewer></Window>";
 
             var win = Program.LoadXamlWindow(xaml);
             ApplyUiFontScaleToWindow(win);
@@ -1204,6 +1219,10 @@ namespace TreeGaugeWpf
             var txtAi = win.FindName("TxtSetLocalAi") as TextBox;
             var chkAuto = win.FindName("ChkAutoSaveGlobalDir") as CheckBox;
             var chkOpen = win.FindName("ChkOpenHtmlAfterExport") as CheckBox;
+            var chkUpd = win.FindName("ChkSetCheckUpdatesOnStartup") as CheckBox;
+            var btnUpdNow = win.FindName("BtnSetCheckUpdatesNow") as Button;
+            var btnUpdRel = win.FindName("BtnSetOpenReleases") as Button;
+            var lblUpdSt = win.FindName("LblSetUpdateStatus") as TextBlock;
             var lblAudit = win.FindName("LblSetAuditPreview") as TextBlock;
             var lblErr = win.FindName("LblSetErr") as TextBlock;
             var cmbTh = win.FindName("CmbSetTheme") as ComboBox;
@@ -1235,6 +1254,13 @@ namespace TreeGaugeWpf
             if (txtAi != null) txtAi.Text = _preferredAiLocalPath ?? "";
             if (chkAuto != null) chkAuto.IsChecked = _autoSaveToGlobalExportDir;
             if (chkOpen != null) chkOpen.IsChecked = _openHtmlAfterExport;
+            if (chkUpd != null)
+            {
+                chkUpd.IsChecked = !TreeGaugePolicy.IsUpdateCheckDisabled && _checkUpdatesOnStartup;
+                chkUpd.IsEnabled = !TreeGaugePolicy.IsUpdateCheckDisabled;
+            }
+            if (btnUpdNow != null) btnUpdNow.IsEnabled = !TreeGaugePolicy.IsUpdateCheckDisabled;
+            if (btnUpdRel != null) btnUpdRel.IsEnabled = !TreeGaugePolicy.IsUpdateCheckDisabled;
             updateAuditPreview();
 
             if (cmbTh != null)
@@ -1364,6 +1390,17 @@ namespace TreeGaugeWpf
                 ShellHelper.OpenInExplorer(dir, true);
                 SetStatus("Dossier de configuration ouvert : " + dir);
             };
+            if (btnUpdRel != null) btnUpdRel.Click += delegate
+            {
+                OpenVerifiedReleaseUrl(UpdateCheckerEngine.ReleasesPageUrl);
+            };
+            if (btnUpdNow != null) btnUpdNow.Click += delegate
+            {
+                CheckForUpdatesInteractive(false, win, delegate(string statusMsg)
+                {
+                    if (lblUpdSt != null) lblUpdSt.Text = statusMsg;
+                }, btnUpdNow);
+            };
 
             var bSave = win.FindName("BtnSetSave") as Button;
             if (bSave != null) bSave.Click += delegate
@@ -1404,6 +1441,7 @@ namespace TreeGaugeWpf
                 _globalExportDir = newDir;
                 _autoSaveToGlobalExportDir = chkAuto != null && chkAuto.IsChecked == true;
                 _openHtmlAfterExport = chkOpen != null && chkOpen.IsChecked == true;
+                _checkUpdatesOnStartup = !TreeGaugePolicy.IsUpdateCheckDisabled && chkUpd != null && chkUpd.IsChecked == true;
                 _lastStorageExplorerExe = newSe;
                 _preferredAiLocalPath = newAi;
                 _preferredAiLocalName = !string.IsNullOrWhiteSpace(newAi)
@@ -1441,6 +1479,196 @@ namespace TreeGaugeWpf
             };
             bool? res = win.ShowDialog();
             return (res == true);
+        }
+
+        internal void OpenVerifiedReleaseUrl(string url)
+        {
+            string target = UpdateCheckerEngine.IsAllowedReleaseUrl(url) ? url : UpdateCheckerEngine.ReleasesPageUrl;
+            try { Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true }); }
+            catch (Exception ex)
+            {
+                MessageBox.Show((_uiLanguage == "en" ? "Unable to open URL: " : "Impossible d'ouvrir le lien : ") + ex.Message, "TreeGauge", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        internal void CheckForUpdatesInteractive(bool silentIfUpToDateOrOffline, Window ownerWin, Action<string> onStatusLabel, Button triggerButton)
+        {
+            bool isEn = (_uiLanguage == "en");
+            if (TreeGaugePolicy.IsUpdateCheckDisabled)
+            {
+                string blocked = isEn
+                    ? "🔒 Update check is disabled by corporate GPO (DisableUpdateCheck / OtHardenedMode)."
+                    : "🔒 Recherche de mise à jour désactivée par stratégie d'entreprise GPO (DisableUpdateCheck / OtHardenedMode).";
+                if (onStatusLabel != null) onStatusLabel(blocked);
+                if (!silentIfUpToDateOrOffline)
+                    MessageBox.Show(blocked, "TreeGauge 1.0.0", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            if (_isCheckingUpdates) return;
+            _isCheckingUpdates = true;
+            if (triggerButton != null) triggerButton.IsEnabled = false;
+            if (onStatusLabel != null) onStatusLabel(isEn ? "⏳ Checking GitHub Releases..." : "⏳ Recherche sur GitHub Releases...");
+
+            UpdateCheckerEngine.CheckForUpdateAsync(UpdateCheckerEngine.CurrentVersion, CancellationToken.None).ContinueWith(delegate(Task<UpdateCheckResult> t)
+            {
+                UpdateCheckResult check = null;
+                try { check = t.Result; } catch { }
+                MainWindow.Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    _isCheckingUpdates = false;
+                    if (triggerButton != null) triggerButton.IsEnabled = !TreeGaugePolicy.IsUpdateCheckDisabled;
+
+                    if (check == null || !check.Success)
+                    {
+                        string errDetail = (check != null && !string.IsNullOrWhiteSpace(check.ErrorMessage)) ? check.ErrorMessage : (isEn ? "Network unreachable." : "Réseau inaccessible.");
+                        string errTxt = (isEn ? "⚠ Unable to check updates: " : "⚠ Impossible de vérifier les mises à jour : ") + errDetail;
+                        if (onStatusLabel != null) onStatusLabel(errTxt);
+                        if (!silentIfUpToDateOrOffline)
+                            MessageBox.Show(errTxt + "\n\n" + UpdateCheckerEngine.ReleasesPageUrl, "TreeGauge 1.0.0", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+
+                    if (check.UpdateAvailable)
+                    {
+                        string availTxt = isEn
+                            ? ("🆕 New version available: v" + check.LatestVersion + " (installed: v" + check.CurrentVersion + ")")
+                            : ("🆕 Nouvelle version disponible : v" + check.LatestVersion + " (installée : v" + check.CurrentVersion + ")");
+                        if (onStatusLabel != null) onStatusLabel(availTxt);
+                        SetStatus(availTxt);
+                        ShowUpdateAvailableDialog(check, ownerWin ?? MainWindow);
+                    }
+                    else if (check.NoReleasePublished)
+                    {
+                        string noRel = isEn
+                            ? ("ℹ No official release published yet on GitHub (installed: v" + check.CurrentVersion + ").")
+                            : ("ℹ Aucune release officielle encore publiée sur GitHub (version installée : v" + check.CurrentVersion + ").");
+                        if (onStatusLabel != null) onStatusLabel(noRel);
+                        if (!silentIfUpToDateOrOffline)
+                            MessageBox.Show(noRel + "\n\n" + UpdateCheckerEngine.ReleasesPageUrl, "TreeGauge 1.0.0", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    else
+                    {
+                        string upToDate = isEn
+                            ? ("✅ TreeGauge v" + check.CurrentVersion + " is up to date (latest: v" + check.LatestVersion + ").")
+                            : ("✅ TreeGauge v" + check.CurrentVersion + " est à jour (dernière release : v" + check.LatestVersion + ").");
+                        if (onStatusLabel != null) onStatusLabel(upToDate);
+                        if (!silentIfUpToDateOrOffline)
+                            MessageBox.Show(upToDate, "TreeGauge 1.0.0", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }));
+            });
+        }
+
+        internal void ShowUpdateAvailableDialog(UpdateCheckResult check, Window ownerWin)
+        {
+            if (check == null) return;
+            bool isEn = (_uiLanguage == "en");
+            string bgApp = GetActiveThemeHex("BgApp", _isDarkTheme ? "#202020" : "#F3F5F9");
+            string bgCard = GetActiveThemeHex("BgSurface", _isDarkTheme ? "#2B2B2B" : "#FFFFFF");
+            string bdCard = GetActiveThemeHex("BorderStrong", _isDarkTheme ? "#4A4A4A" : "#D6DCE6");
+            string fgPri = GetActiveThemeHex("FgPrimary", _isDarkTheme ? "#FFFFFF" : "#0F172A");
+            string fgMut = GetActiveThemeHex("FgMuted", _isDarkTheme ? "#BDBDBD" : "#475569");
+            string bgSec = GetActiveThemeHex("BgInput", _isDarkTheme ? "#323232" : "#F1F5F9");
+            string bgBan = GetActiveThemeHex("BgKpiBlue", _isDarkTheme ? "#1C2E40" : "#EFF6FF");
+            string bdBan = GetActiveThemeHex("BdKpiBlue", _isDarkTheme ? "#2B4C6F" : "#BFDBFE");
+            string fgBan = GetActiveThemeHex("FgKpiBlue", _isDarkTheme ? "#60CDFF" : "#1E3A8A");
+
+            bool isNet8 = (Environment.Version != null && Environment.Version.Major >= 5);
+            UpdateReleaseAsset shaAsset;
+            UpdateReleaseAsset binAsset = UpdateCheckerEngine.FindMatchingBinaryAsset(check, isNet8, out shaAsset);
+            bool canAutoDownload = (binAsset != null && shaAsset != null);
+
+            string notes = string.IsNullOrWhiteSpace(check.ReleaseNotes)
+                ? (isEn ? "See full release notes on GitHub Releases." : "Consultez le détail complet sur la page GitHub Releases.")
+                : check.ReleaseNotes.Trim();
+            if (notes.Length > 3000) notes = notes.Substring(0, 3000) + "...";
+
+            string xaml =
+"<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" " +
+"Title=\"" + XmlEsc(isEn ? "TreeGauge — Update Available" : "TreeGauge — Mise à jour disponible") + "\" " +
+"Width=\"560\" SizeToContent=\"Height\" MaxHeight=\"620\" ResizeMode=\"NoResize\" WindowStartupLocation=\"CenterOwner\" ShowInTaskbar=\"False\" " +
+"Background=\"" + bgApp + "\" Foreground=\"" + fgPri + "\" FontFamily=\"Segoe UI Variable, Segoe UI\" FontSize=\"12.5\">" +
+"<StackPanel Margin=\"16\">" +
+"<Border Background=\"" + bgBan + "\" BorderBrush=\"" + bdBan + "\" BorderThickness=\"1.2\" CornerRadius=\"8\" Padding=\"12,10\" Margin=\"0,0,0,10\"><StackPanel>" +
+"<TextBlock Text=\"" + XmlEsc(isEn ? ("🆕 New version available: TreeGauge v" + check.LatestVersion) : ("🆕 Nouvelle version disponible : TreeGauge v" + check.LatestVersion)) + "\" FontSize=\"15\" FontWeight=\"Bold\" Foreground=\"" + fgBan + "\"/>" +
+"<TextBlock Text=\"" + XmlEsc((isEn ? "Installed version: v" : "Version installée : v") + check.CurrentVersion + (string.IsNullOrWhiteSpace(check.ReleaseName) ? "" : ("  •  " + check.ReleaseName))) + "\" Foreground=\"" + fgBan + "\" FontSize=\"11.5\" Margin=\"0,3,0,0\"/>" +
+"</StackPanel></Border>" +
+"<Border Background=\"" + bgCard + "\" BorderBrush=\"" + bdCard + "\" BorderThickness=\"1\" CornerRadius=\"8\" Padding=\"11,9\" Margin=\"0,0,0,10\"><StackPanel>" +
+"<TextBlock Text=\"" + XmlEsc(isEn ? "Release Notes:" : "Notes de version :") + "\" FontWeight=\"Bold\" Foreground=\"" + fgPri + "\" Margin=\"0,0,0,5\"/>" +
+"<TextBox Text=\"" + XmlEsc(notes) + "\" IsReadOnly=\"True\" TextWrapping=\"Wrap\" VerticalScrollBarVisibility=\"Auto\" MaxHeight=\"210\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" Padding=\"8,6\" FontSize=\"12\"/>" +
+"<StackPanel x:Name=\"PnlUpdDlProgress\" Visibility=\"Collapsed\" Margin=\"0,9,0,0\">" +
+"<TextBlock x:Name=\"LblUpdDlStatus\" Text=\"\" FontSize=\"11.5\" FontWeight=\"SemiBold\" Foreground=\"" + fgBan + "\" Margin=\"0,0,0,4\"/>" +
+"<ProgressBar x:Name=\"PrgUpdDl\" Minimum=\"0\" Maximum=\"100\" Value=\"0\" Height=\"9\" Foreground=\"#2563EB\"/>" +
+"</StackPanel>" +
+"</StackPanel></Border>" +
+"<DockPanel><StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\">" +
+"<Button x:Name=\"BtnUpdOpenPage\" Content=\"" + XmlEsc(isEn ? "🌐 Open GitHub Releases" : "🌐 Ouvrir GitHub Releases") + "\" Height=\"30\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\"/>" +
+(canAutoDownload ? ("<Button x:Name=\"BtnUpdDownload\" Content=\"" + XmlEsc(isEn ? "⬇ Download & Verify SHA-256" : "⬇ Télécharger (vérifié SHA-256)") + "\" Height=\"30\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>") : "") +
+"<Button x:Name=\"BtnUpdClose\" Content=\"" + XmlEsc(isEn ? "Later" : "Plus tard") + "\" IsCancel=\"True\" Height=\"30\" MinWidth=\"86\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\"/>" +
+"</StackPanel></DockPanel></StackPanel></Window>";
+
+            var dlg = Program.LoadXamlWindow(xaml);
+            ApplyUiFontScaleToWindow(dlg);
+            if (ownerWin != null && ownerWin.IsVisible) dlg.Owner = ownerWin;
+            dlg.SourceInitialized += delegate { try { IntPtr h = new WindowInteropHelper(dlg).Handle; if (h != IntPtr.Zero) ThemeHelper.SetTitleBarDarkMode(h, _isDarkTheme); } catch { } };
+
+            var bOpen = dlg.FindName("BtnUpdOpenPage") as Button;
+            if (bOpen != null) bOpen.Click += delegate { OpenVerifiedReleaseUrl(check.ReleaseUrl); };
+
+            var bDl = dlg.FindName("BtnUpdDownload") as Button;
+            var pnlPrg = dlg.FindName("PnlUpdDlProgress") as UIElement;
+            var lblDl = dlg.FindName("LblUpdDlStatus") as TextBlock;
+            var prgDl = dlg.FindName("PrgUpdDl") as ProgressBar;
+            if (bDl != null && canAutoDownload)
+            {
+                bDl.Click += delegate
+                {
+                    bDl.IsEnabled = false;
+                    if (pnlPrg != null) pnlPrg.Visibility = Visibility.Visible;
+                    if (lblDl != null) lblDl.Text = isEn ? ("Downloading " + binAsset.Name + "...") : ("Téléchargement de " + binAsset.Name + "...");
+                    if (prgDl != null) prgDl.Value = 0;
+
+                    string dlDir = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "TreeGauge", "Updates", "v" + check.LatestVersion);
+
+                    UpdateCheckerEngine.DownloadAndVerifyUpdateAsync(binAsset, shaAsset, dlDir, delegate(int pct)
+                    {
+                        dlg.Dispatcher.BeginInvoke(new Action(delegate
+                        {
+                            if (prgDl != null) prgDl.Value = pct;
+                            if (lblDl != null) lblDl.Text = (isEn ? "Downloading & verifying SHA-256: " : "Téléchargement & contrôle SHA-256 : ") + pct + " %";
+                        }));
+                    }, CancellationToken.None).ContinueWith(delegate(Task<UpdateDownloadResult> dt)
+                    {
+                        UpdateDownloadResult dRes = null;
+                        try { dRes = dt.Result; } catch { }
+                        dlg.Dispatcher.BeginInvoke(new Action(delegate
+                        {
+                            if (dRes == null || !dRes.Succeeded)
+                            {
+                                bDl.IsEnabled = true;
+                                string eMsg = (dRes != null && !string.IsNullOrWhiteSpace(dRes.ErrorMessage)) ? dRes.ErrorMessage : "Erreur de téléchargement.";
+                                if (lblDl != null) lblDl.Text = "❌ " + eMsg;
+                                MessageBox.Show(eMsg, "TreeGauge — Mise à jour", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                return;
+                            }
+                            if (prgDl != null) prgDl.Value = 100;
+                            if (lblDl != null) lblDl.Text = (isEn ? "✅ SHA-256 verified: " : "✅ SHA-256 vérifié : ") + dRes.VerifiedSha256;
+                            var ans = MessageBox.Show(
+                                (isEn
+                                    ? ("Download complete and SHA-256 verified!\n\nFile: " + dRes.DownloadedFilePath + "\nSHA-256: " + dRes.VerifiedSha256 + "\n\nOpen the downloaded folder now to launch the new version?")
+                                    : ("Téléchargement terminé et empreinte SHA-256 vérifiée !\n\nFichier : " + dRes.DownloadedFilePath + "\nSHA-256 : " + dRes.VerifiedSha256 + "\n\nOuvrir le dossier téléchargé maintenant pour lancer la nouvelle version ?")),
+                                "TreeGauge", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                            if (ans == MessageBoxResult.Yes)
+                                ShellHelper.OpenInExplorer(dRes.DownloadedFilePath, false);
+                            dlg.Close();
+                        }));
+                    });
+                };
+            }
+
+            dlg.ShowDialog();
         }
 
         internal void SetStatus(string text)
@@ -2398,6 +2626,7 @@ namespace TreeGaugeWpf
                     GlobalExportDir = _globalExportDir,
                     AutoSaveToGlobalExportDir = _autoSaveToGlobalExportDir,
                     OpenHtmlAfterExport = _openHtmlAfterExport,
+                    CheckUpdatesOnStartup = _checkUpdatesOnStartup,
                     StorageExplorerPath = _lastStorageExplorerExe,
                     PreferredSharePointMode = _preferredSharePointMode,
                     Language = _uiLanguage,
@@ -2518,6 +2747,7 @@ namespace TreeGaugeWpf
                 if (!string.IsNullOrWhiteSpace(p.StorageExplorerPath)) _lastStorageExplorerExe = p.StorageExplorerPath.Trim();
                 _autoSaveToGlobalExportDir = p.AutoSaveToGlobalExportDir;
                 _openHtmlAfterExport = p.OpenHtmlAfterExport;
+                _checkUpdatesOnStartup = p.CheckUpdatesOnStartup;
                 if (string.IsNullOrWhiteSpace(p.GlobalExportDir) && !rawJson.Contains("AutoSaveToGlobalExportDir"))
                 {
                     _autoSaveToGlobalExportDir = true;
@@ -2803,6 +3033,11 @@ namespace TreeGaugeWpf
                         MainWindow.Close();
                         return;
                     }
+                }
+
+                if (_checkUpdatesOnStartup && !TreeGaugePolicy.IsUpdateCheckDisabled)
+                {
+                    CheckForUpdatesInteractive(true, MainWindow, null, null);
                 }
 
                 if (!string.IsNullOrWhiteSpace(_startupPath) && Directory.Exists(_startupPath))

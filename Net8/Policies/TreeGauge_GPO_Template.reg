@@ -23,5 +23,8 @@ Windows Registry Editor Version 5.00
 ; Désactiver totalement l'analyse SharePoint / OneDrive REST
 "DisableSharePoint"=dword:00000000
 
-; Bloquer tout téléchargement automatique réseau (verrouillé par défaut en 1.0.0)
+; Désactiver la recherche de mises à jour (GitHub Releases)
+"DisableUpdateCheck"=dword:00000000
+
+; Bloquer tout téléchargement automatique silencieux (verrouillé par défaut en 1.0.0)
 "DisableAutoDownload"=dword:00000001

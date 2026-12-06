@@ -358,6 +358,47 @@ namespace TreeGauge.Core.Tests
         }
 
         [Fact]
+        public void UpdateCheckerEngine_ParsesGitHubReleaseJson_ComparesVersions_AndEnforcesUrlWhitelist()
+        {
+            Assert.True(UpdateCheckerEngine.IsNewerVersion("1.0.0", "v1.0.1"));
+            Assert.True(UpdateCheckerEngine.IsNewerVersion("1.0.0", "v1.2.0"));
+            Assert.False(UpdateCheckerEngine.IsNewerVersion("1.0.0", "v1.0.0"));
+            Assert.False(UpdateCheckerEngine.IsNewerVersion("1.2.0", "v1.1.9"));
+
+            Assert.True(UpdateCheckerEngine.IsAllowedReleaseUrl("https://github.com/adon-lab/Treegauge/releases/tag/v1.0.1"));
+            Assert.True(UpdateCheckerEngine.IsAllowedReleaseUrl("https://api.github.com/repos/adon-lab/Treegauge/releases/latest"));
+            Assert.True(UpdateCheckerEngine.IsAllowedReleaseUrl("https://objects.githubusercontent.com/github-production-release-asset/123"));
+            Assert.False(UpdateCheckerEngine.IsAllowedReleaseUrl("http://github.com/adon-lab/Treegauge/releases"));
+            Assert.False(UpdateCheckerEngine.IsAllowedReleaseUrl("https://evil.example.com/Treegauge.exe"));
+            Assert.False(UpdateCheckerEngine.IsAllowedReleaseUrl("https://github.com/other-user/OtherRepo/releases/tag/v2.0.0"));
+
+            string sampleJson = @"{
+              ""tag_name"": ""v1.1.0"",
+              ""name"": ""TreeGauge 1.1.0"",
+              ""draft"": false,
+              ""prerelease"": false,
+              ""html_url"": ""https://github.com/adon-lab/Treegauge/releases/tag/v1.1.0"",
+              ""body"": ""- Nouvelles fonctionnalites\n- Corrections"",
+              ""assets"": [
+                { ""name"": ""TreeGauge_1.1.0_Net8.exe"", ""size"": 78500000, ""browser_download_url"": ""https://github.com/adon-lab/Treegauge/releases/download/v1.1.0/TreeGauge_1.1.0_Net8.exe"" },
+                { ""name"": ""TreeGauge_1.1.0_Net8.exe.sha256"", ""size"": 90, ""browser_download_url"": ""https://github.com/adon-lab/Treegauge/releases/download/v1.1.0/TreeGauge_1.1.0_Net8.exe.sha256"" },
+                { ""name"": ""malicious.exe"", ""size"": 1000, ""browser_download_url"": ""https://evil.example.com/malicious.exe"" }
+              ]
+            }";
+            var parsed = UpdateCheckerEngine.ParseGitHubReleaseJson(sampleJson, "1.0.0");
+            Assert.True(parsed.Success);
+            Assert.True(parsed.UpdateAvailable);
+            Assert.Equal("1.1.0", parsed.LatestVersion);
+            Assert.Equal(2, parsed.Assets.Count); // malicious.exe filtré par whitelist !
+            UpdateReleaseAsset shaAsset;
+            var bin = UpdateCheckerEngine.FindMatchingBinaryAsset(parsed, true, out shaAsset);
+            Assert.NotNull(bin);
+            Assert.NotNull(shaAsset);
+            Assert.Equal("TreeGauge_1.1.0_Net8.exe", bin.Name);
+            Assert.Equal("TreeGauge_1.1.0_Net8.exe.sha256", shaAsset.Name);
+        }
+
+        [Fact]
         public void OwnersEngine_AccountsFor100PercentOfFiles_AndTracksLastEditor()
         {
             var root = new FolderNode { Name = "Projets", FullPath = @"C:\Projets", Owner = @"BUILTIN\Administrators" };
