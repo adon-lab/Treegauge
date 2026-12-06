@@ -7435,7 +7435,7 @@ namespace TreeGaugeWpf
 "</StackPanel></Border>" +
 "<DockPanel><StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\">" +
 "<Button x:Name=\"BtnUpdOpenPage\" Content=\"" + XmlEsc(isEn ? "🌐 Open GitHub Releases" : "🌐 Ouvrir GitHub Releases") + "\" Height=\"30\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\"/>" +
-(canAutoDownload ? ("<Button x:Name=\"BtnUpdDownload\" Content=\"" + XmlEsc(isEn ? "⬇ Download & Verify SHA-256" : "⬇ Télécharger (vérifié SHA-256)") + "\" Height=\"30\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>") : "") +
+(canAutoDownload ? ("<Button x:Name=\"BtnUpdDownload\" Content=\"" + XmlEsc(isEn ? "⬇ Download & Update Now" : "⬇ Télécharger et mettre à jour") + "\" Height=\"30\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>") : "") +
 "<Button x:Name=\"BtnUpdClose\" Content=\"" + XmlEsc(isEn ? "Later" : "Plus tard") + "\" IsCancel=\"True\" Height=\"30\" MinWidth=\"86\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\"/>" +
 "</StackPanel></DockPanel></StackPanel></Window>";
 
@@ -7486,15 +7486,26 @@ namespace TreeGaugeWpf
                                 return;
                             }
                             if (prgDl != null) prgDl.Value = 100;
-                            if (lblDl != null) lblDl.Text = (isEn ? "✅ SHA-256 verified: " : "✅ SHA-256 vérifié : ") + dRes.VerifiedSha256;
-                            var ans = MessageBox.Show(
-                                (isEn
-                                    ? ("Download complete and SHA-256 verified!\n\nFile: " + dRes.DownloadedFilePath + "\nSHA-256: " + dRes.VerifiedSha256 + "\n\nOpen the downloaded folder now to launch the new version?")
-                                    : ("Téléchargement terminé et empreinte SHA-256 vérifiée !\n\nFichier : " + dRes.DownloadedFilePath + "\nSHA-256 : " + dRes.VerifiedSha256 + "\n\nOuvrir le dossier téléchargé maintenant pour lancer la nouvelle version ?")),
-                                "TreeGauge", MessageBoxButton.YesNo, MessageBoxImage.Information);
-                            if (ans == MessageBoxResult.Yes)
-                                ShellHelper.OpenInExplorer(dRes.DownloadedFilePath, false);
-                            dlg.Close();
+                            if (lblDl != null) lblDl.Text = (isEn ? "✅ SHA-256 verified — applying update & restarting..." : "✅ SHA-256 vérifié — application de la mise à jour et redémarrage...");
+                            string curExe = "";
+                            try { curExe = Process.GetCurrentProcess().MainModule.FileName; } catch { }
+                            string applyErr;
+                            if (UpdateCheckerEngine.ApplyUpdateAndRestart(dRes.DownloadedFilePath, dRes.Sha256FilePath, dRes.VerifiedSha256, curExe, out applyErr))
+                            {
+                                dlg.Close();
+                                try { Application.Current.Shutdown(0); } catch { Environment.Exit(0); }
+                            }
+                            else
+                            {
+                                var ans = MessageBox.Show(
+                                    (isEn
+                                        ? ("Download complete and SHA-256 verified, but automatic restart failed (" + applyErr + ").\n\nOpen the downloaded folder now?")
+                                        : ("Téléchargement terminé et SHA-256 vérifié, mais le remplacement automatique a échoué (" + applyErr + ").\n\nOuvrir le dossier téléchargé maintenant ?")),
+                                    "TreeGauge", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                                if (ans == MessageBoxResult.Yes)
+                                    ShellHelper.OpenInExplorer(dRes.DownloadedFilePath, false);
+                                dlg.Close();
+                            }
                         }));
                     });
                 };
@@ -40432,8 +40443,112 @@ namespace TreeGaugeCore
                         break;
                     }
                 }
+                if (sha256Asset == null)
+                {
+                    for (int i = 0; i < check.Assets.Count; i++)
+                    {
+                        var a = check.Assets[i];
+                        if (a != null && a.Name != null && string.Equals(a.Name.ToLowerInvariant(), "sha256sums.txt", StringComparison.Ordinal))
+                        {
+                            sha256Asset = a;
+                            break;
+                        }
+                    }
+                }
             }
             return best;
+        }
+
+        public static string ExtractExpectedSha256FromText(string shaText, string binaryFileName)
+        {
+            if (string.IsNullOrWhiteSpace(shaText)) return "";
+            string target = (binaryFileName ?? "").Trim();
+            string[] lines = shaText.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            if (!string.IsNullOrEmpty(target) && lines.Length > 1)
+            {
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    if (lines[i].IndexOf(target, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        var lm = Regex.Match(lines[i], @"\b([0-9a-fA-F]{64})\b");
+                        if (lm.Success) return lm.Groups[1].Value.ToLowerInvariant();
+                    }
+                }
+            }
+            var hm = Regex.Match(shaText, @"\b([0-9a-fA-F]{64})\b");
+            return hm.Success ? hm.Groups[1].Value.ToLowerInvariant() : "";
+        }
+
+        public static bool ApplyUpdateAndRestart(string downloadedExePath, string downloadedShaPath, string verifiedShaHex, string currentExePath, out string error)
+        {
+            error = "";
+            if (string.IsNullOrWhiteSpace(downloadedExePath) || !File.Exists(downloadedExePath))
+            {
+                error = "Fichier téléchargé introuvable.";
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(currentExePath) || !File.Exists(currentExePath))
+            {
+                error = "Exécutable courant introuvable.";
+                return false;
+            }
+
+            try
+            {
+                string curDir = Path.GetDirectoryName(currentExePath);
+                string newFileName = Path.GetFileName(downloadedExePath);
+                string targetExePath = Path.Combine(curDir, newFileName);
+                string targetShaPath = targetExePath + ".sha256";
+
+                // Vérifie si le dossier courant est accessible en écriture
+                string probeFile = Path.Combine(curDir, ".tg_upd_probe_" + Guid.NewGuid().ToString("N") + ".tmp");
+                try
+                {
+                    File.WriteAllText(probeFile, "ok");
+                    File.Delete(probeFile);
+                }
+                catch
+                {
+                    // Dossier courant en lecture seule -> on lance directement la nouvelle version vérifiée depuis %LOCALAPPDATA%\TreeGauge\Updates
+                    Process.Start(new ProcessStartInfo { FileName = downloadedExePath, WorkingDirectory = Path.GetDirectoryName(downloadedExePath), UseShellExecute = true });
+                    return true;
+                }
+
+                string updDir = Path.GetDirectoryName(downloadedExePath);
+                string scriptPath = Path.Combine(updDir, "apply_update_" + Guid.NewGuid().ToString("N") + ".ps1");
+                int curPid = Process.GetCurrentProcess().Id;
+                bool sameName = string.Equals(currentExePath, targetExePath, StringComparison.OrdinalIgnoreCase);
+
+                string ps =
+                    "$ErrorActionPreference = 'SilentlyContinue'\r\n" +
+                    "try { Wait-Process -Id " + curPid + " -Timeout 15 -ErrorAction SilentlyContinue } catch {}\r\n" +
+                    "Start-Sleep -Milliseconds 450\r\n" +
+                    "$srcExe = '" + downloadedExePath.Replace("'", "''") + "'\r\n" +
+                    "$dstExe = '" + targetExePath.Replace("'", "''") + "'\r\n" +
+                    "$dstSha = '" + targetShaPath.Replace("'", "''") + "'\r\n" +
+                    "$oldExe = '" + currentExePath.Replace("'", "''") + "'\r\n" +
+                    "$oldSha = '" + (currentExePath + ".sha256").Replace("'", "''") + "'\r\n" +
+                    "Copy-Item -LiteralPath $srcExe -Destination $dstExe -Force\r\n" +
+                    "Set-Content -LiteralPath $dstSha -Value ('" + (verifiedShaHex ?? "").ToLowerInvariant() + "  " + newFileName.Replace("'", "''") + "') -Encoding ASCII\r\n" +
+                    (sameName ? "" : "if (Test-Path -LiteralPath $dstExe) { Remove-Item -LiteralPath $oldExe -Force; Remove-Item -LiteralPath $oldSha -Force }\r\n") +
+                    "Start-Process -FilePath $dstExe -WorkingDirectory '" + curDir.Replace("'", "''") + "'\r\n" +
+                    "Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force\r\n";
+
+                File.WriteAllText(scriptPath, ps, new UTF8Encoding(false));
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + scriptPath + "\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
+            }
         }
 
         public static Task<UpdateDownloadResult> DownloadAndVerifyUpdateAsync(
@@ -40484,8 +40599,7 @@ namespace TreeGaugeCore
                     {
                         string shaText = sr.ReadToEnd();
                         File.WriteAllText(shaPath, shaText, new UTF8Encoding(false));
-                        var hm = Regex.Match(shaText ?? "", @"\b([0-9a-fA-F]{64})\b");
-                        if (hm.Success) expectedHex = hm.Groups[1].Value.ToLowerInvariant();
+                        expectedHex = ExtractExpectedSha256FromText(shaText, safeBinName);
                     }
 
                     if (string.IsNullOrEmpty(expectedHex))

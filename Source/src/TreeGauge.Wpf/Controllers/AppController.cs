@@ -1600,7 +1600,7 @@ namespace TreeGaugeWpf
 "</StackPanel></Border>" +
 "<DockPanel><StackPanel DockPanel.Dock=\"Right\" Orientation=\"Horizontal\">" +
 "<Button x:Name=\"BtnUpdOpenPage\" Content=\"" + XmlEsc(isEn ? "🌐 Open GitHub Releases" : "🌐 Ouvrir GitHub Releases") + "\" Height=\"30\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\"/>" +
-(canAutoDownload ? ("<Button x:Name=\"BtnUpdDownload\" Content=\"" + XmlEsc(isEn ? "⬇ Download & Verify SHA-256" : "⬇ Télécharger (vérifié SHA-256)") + "\" Height=\"30\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>") : "") +
+(canAutoDownload ? ("<Button x:Name=\"BtnUpdDownload\" Content=\"" + XmlEsc(isEn ? "⬇ Download & Update Now" : "⬇ Télécharger et mettre à jour") + "\" Height=\"30\" Padding=\"12,0\" Margin=\"0,0,8,0\" Background=\"#2563EB\" Foreground=\"#FFFFFF\" BorderBrush=\"#1D4ED8\" FontWeight=\"SemiBold\"/>") : "") +
 "<Button x:Name=\"BtnUpdClose\" Content=\"" + XmlEsc(isEn ? "Later" : "Plus tard") + "\" IsCancel=\"True\" Height=\"30\" MinWidth=\"86\" Background=\"" + bgSec + "\" Foreground=\"" + fgPri + "\" BorderBrush=\"" + bdCard + "\" FontWeight=\"SemiBold\"/>" +
 "</StackPanel></DockPanel></StackPanel></Window>";
 
@@ -1651,15 +1651,26 @@ namespace TreeGaugeWpf
                                 return;
                             }
                             if (prgDl != null) prgDl.Value = 100;
-                            if (lblDl != null) lblDl.Text = (isEn ? "✅ SHA-256 verified: " : "✅ SHA-256 vérifié : ") + dRes.VerifiedSha256;
-                            var ans = MessageBox.Show(
-                                (isEn
-                                    ? ("Download complete and SHA-256 verified!\n\nFile: " + dRes.DownloadedFilePath + "\nSHA-256: " + dRes.VerifiedSha256 + "\n\nOpen the downloaded folder now to launch the new version?")
-                                    : ("Téléchargement terminé et empreinte SHA-256 vérifiée !\n\nFichier : " + dRes.DownloadedFilePath + "\nSHA-256 : " + dRes.VerifiedSha256 + "\n\nOuvrir le dossier téléchargé maintenant pour lancer la nouvelle version ?")),
-                                "TreeGauge", MessageBoxButton.YesNo, MessageBoxImage.Information);
-                            if (ans == MessageBoxResult.Yes)
-                                ShellHelper.OpenInExplorer(dRes.DownloadedFilePath, false);
-                            dlg.Close();
+                            if (lblDl != null) lblDl.Text = (isEn ? "✅ SHA-256 verified — applying update & restarting..." : "✅ SHA-256 vérifié — application de la mise à jour et redémarrage...");
+                            string curExe = "";
+                            try { curExe = Process.GetCurrentProcess().MainModule.FileName; } catch { }
+                            string applyErr;
+                            if (UpdateCheckerEngine.ApplyUpdateAndRestart(dRes.DownloadedFilePath, dRes.Sha256FilePath, dRes.VerifiedSha256, curExe, out applyErr))
+                            {
+                                dlg.Close();
+                                try { Application.Current.Shutdown(0); } catch { Environment.Exit(0); }
+                            }
+                            else
+                            {
+                                var ans = MessageBox.Show(
+                                    (isEn
+                                        ? ("Download complete and SHA-256 verified, but automatic restart failed (" + applyErr + ").\n\nOpen the downloaded folder now?")
+                                        : ("Téléchargement terminé et SHA-256 vérifié, mais le remplacement automatique a échoué (" + applyErr + ").\n\nOuvrir le dossier téléchargé maintenant ?")),
+                                    "TreeGauge", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                                if (ans == MessageBoxResult.Yes)
+                                    ShellHelper.OpenInExplorer(dRes.DownloadedFilePath, false);
+                                dlg.Close();
+                            }
                         }));
                     });
                 };
