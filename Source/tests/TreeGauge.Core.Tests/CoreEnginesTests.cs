@@ -380,9 +380,9 @@ namespace TreeGauge.Core.Tests
               ""html_url"": ""https://github.com/adon-lab/Treegauge/releases/tag/v1.1.0"",
               ""body"": ""- Nouvelles fonctionnalites\n- Corrections"",
               ""assets"": [
-                { ""name"": ""TreeGauge_1.1.0_Net8.exe"", ""size"": 78500000, ""browser_download_url"": ""https://github.com/adon-lab/Treegauge/releases/download/v1.1.0/TreeGauge_1.1.0_Net8.exe"" },
-                { ""name"": ""TreeGauge_1.1.0_Net8.exe.sha256"", ""size"": 90, ""browser_download_url"": ""https://github.com/adon-lab/Treegauge/releases/download/v1.1.0/TreeGauge_1.1.0_Net8.exe.sha256"" },
-                { ""name"": ""malicious.exe"", ""size"": 1000, ""browser_download_url"": ""https://evil.example.com/malicious.exe"" }
+                { ""name"": ""TreeGauge_1.1.0_Net8.exe"", ""uploader"": { ""login"": ""adon-lab"", ""id"": 12345 }, ""size"": 78500000, ""browser_download_url"": ""https://github.com/adon-lab/Treegauge/releases/download/v1.1.0/TreeGauge_1.1.0_Net8.exe"" },
+                { ""name"": ""TreeGauge_1.1.0_Net8.exe.sha256"", ""uploader"": { ""login"": ""adon-lab"", ""id"": 12345 }, ""size"": 90, ""browser_download_url"": ""https://github.com/adon-lab/Treegauge/releases/download/v1.1.0/TreeGauge_1.1.0_Net8.exe.sha256"" },
+                { ""name"": ""malicious.exe"", ""uploader"": { ""login"": ""evil"" }, ""size"": 1000, ""browser_download_url"": ""https://evil.example.com/malicious.exe"" }
               ]
             }";
             var parsed = UpdateCheckerEngine.ParseGitHubReleaseJson(sampleJson, "1.0.0");

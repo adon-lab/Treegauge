@@ -184,34 +184,81 @@ namespace TreeGaugeCore
             res.PublishedAt = pubAt ?? "";
             res.ReleaseUrl = IsAllowedReleaseUrl(htmlUrl) ? htmlUrl : ReleasesPageUrl;
 
-            // Parse assets[] (nom, taille, browser_download_url)
-            int assetsIdx = json.IndexOf("\"assets\"", StringComparison.Ordinal);
-            if (assetsIdx >= 0)
+            // Parse assets[] en gérant proprement les sous-objets imbriqués GitHub (ex. "uploader": { ... })
+            int assetsKeyIdx = json.IndexOf("\"assets\"", StringComparison.Ordinal);
+            if (assetsKeyIdx >= 0)
             {
-                string tail = json.Substring(assetsIdx);
-                var assetMatches = Regex.Matches(tail, "\\{[^{}]*\"browser_download_url\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"[^{}]*\\}");
-                for (int i = 0; i < assetMatches.Count; i++)
+                int arrStart = json.IndexOf('[', assetsKeyIdx);
+                if (arrStart >= 0)
                 {
-                    string obj = assetMatches[i].Value;
-                    string aName = ExtractJsonStringField(obj, "name");
-                    string aUrl = ExtractJsonStringField(obj, "browser_download_url");
-                    long aSize = 0L;
-                    var sm = Regex.Match(obj, "\"size\"\\s*:\\s*(\\d+)");
-                    if (sm.Success) long.TryParse(sm.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out aSize);
-                    if (!string.IsNullOrWhiteSpace(aName) && IsAllowedReleaseUrl(aUrl))
+                    var assetObjs = ExtractTopLevelJsonObjectsFromArray(json, arrStart);
+                    for (int i = 0; i < assetObjs.Count; i++)
                     {
-                        res.Assets.Add(new UpdateReleaseAsset
+                        string obj = assetObjs[i];
+                        string aName = ExtractJsonStringField(obj, "name");
+                        string aUrl = ExtractJsonStringField(obj, "browser_download_url");
+                        long aSize = 0L;
+                        var sm = Regex.Match(obj, "\"size\"\\s*:\\s*(\\d+)");
+                        if (sm.Success) long.TryParse(sm.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out aSize);
+                        if (!string.IsNullOrWhiteSpace(aName) && IsAllowedReleaseUrl(aUrl))
                         {
-                            Name = aName,
-                            DownloadUrl = aUrl,
-                            SizeBytes = aSize
-                        });
+                            res.Assets.Add(new UpdateReleaseAsset
+                            {
+                                Name = aName,
+                                DownloadUrl = aUrl,
+                                SizeBytes = aSize
+                            });
+                        }
                     }
                 }
             }
 
             res.UpdateAvailable = (!isDraft && !isPre && IsNewerVersion(res.CurrentVersion, tag));
             return res;
+        }
+
+        private static List<string> ExtractTopLevelJsonObjectsFromArray(string json, int arrayOpenBracketIdx)
+        {
+            var result = new List<string>();
+            if (string.IsNullOrEmpty(json) || arrayOpenBracketIdx < 0 || arrayOpenBracketIdx >= json.Length)
+                return result;
+
+            bool inStr = false;
+            bool escaped = false;
+            int objDepth = 0;
+            int objStart = -1;
+
+            for (int i = arrayOpenBracketIdx + 1; i < json.Length; i++)
+            {
+                char ch = json[i];
+                if (inStr)
+                {
+                    if (escaped) { escaped = false; }
+                    else if (ch == '\\') { escaped = true; }
+                    else if (ch == '"') { inStr = false; }
+                    continue;
+                }
+                if (ch == '"') { inStr = true; continue; }
+                if (ch == '{')
+                {
+                    if (objDepth == 0) objStart = i;
+                    objDepth++;
+                }
+                else if (ch == '}')
+                {
+                    objDepth--;
+                    if (objDepth == 0 && objStart >= 0)
+                    {
+                        result.Add(json.Substring(objStart, i - objStart + 1));
+                        objStart = -1;
+                    }
+                }
+                else if (ch == ']' && objDepth == 0)
+                {
+                    break;
+                }
+            }
+            return result;
         }
 
         private static void EnsureStrongTls()
