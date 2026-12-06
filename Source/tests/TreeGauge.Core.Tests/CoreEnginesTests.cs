@@ -399,6 +399,49 @@ namespace TreeGauge.Core.Tests
         }
 
         [Fact]
+        public void FolderHealthEngine_ScoresAndRanksMostProfitableFoldersFirst()
+        {
+            var root = new FolderNode { Name = "Data", FullPath = @"C:\Data" };
+            var cleanDir = new FolderNode { Name = "Actif_Propre", FullPath = @"C:\Data\Actif_Propre", Parent = root };
+            var dirtyDir = new FolderNode { Name = "Archives_Sale", FullPath = @"C:\Data\Archives_Sale", Parent = root };
+            root.SubFolders.Add(cleanDir);
+            root.SubFolders.Add(dirtyDir);
+
+            cleanDir.DirectFiles.Add(new FileItem
+            {
+                Name = "rapport_2026.pdf", FullPath = @"C:\Data\Actif_Propre\rapport_2026.pdf", Extension = ".pdf",
+                RawSize = 10_000_000, AllocatedSize = 10_000_000, LastWriteTime = DateTime.Now.AddDays(-5)
+            });
+
+            // Dossier sale : vieux (> 4 ans) + doublon + fichier temporaire
+            dirtyDir.DirectFiles.Add(new FileItem
+            {
+                Name = "backup.zip", FullPath = @"C:\Data\Archives_Sale\backup.zip", Extension = ".zip",
+                RawSize = 50_000_000, AllocatedSize = 50_000_000, LastWriteTime = DateTime.Now.AddYears(-4)
+            });
+            dirtyDir.DirectFiles.Add(new FileItem
+            {
+                Name = "backup.zip", FullPath = @"C:\Data\Archives_Sale\copy_backup.zip", Extension = ".zip",
+                RawSize = 50_000_000, AllocatedSize = 50_000_000, LastWriteTime = DateTime.Now.AddYears(-4)
+            });
+            dirtyDir.DirectFiles.Add(new FileItem
+            {
+                Name = "~$temp.tmp", FullPath = @"C:\Data\Archives_Sale\~$temp.tmp", Extension = ".tmp",
+                RawSize = 5_000_000, AllocatedSize = 5_000_000, LastWriteTime = DateTime.Now.AddYears(-3)
+            });
+
+            var hRes = FolderHealthEngine.Analyze(root, 2, null);
+            var cleanRow = hRes.Folders.Find(r => r.FolderName == "Actif_Propre");
+            var dirtyRow = hRes.Folders.Find(r => r.FolderName == "Archives_Sale");
+            Assert.NotNull(cleanRow);
+            Assert.NotNull(dirtyRow);
+            Assert.True(cleanRow.HealthScore >= 90);
+            Assert.True(dirtyRow.HealthScore < 50);
+            Assert.True(dirtyRow.PriorityScore > cleanRow.PriorityScore);
+            Assert.True(dirtyRow.ReclaimableBytes >= 50_000_000);
+        }
+
+        [Fact]
         public void OwnersEngine_AccountsFor100PercentOfFiles_AndTracksLastEditor()
         {
             var root = new FolderNode { Name = "Projets", FullPath = @"C:\Projets", Owner = @"BUILTIN\Administrators" };

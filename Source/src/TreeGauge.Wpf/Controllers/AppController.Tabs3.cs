@@ -44,6 +44,43 @@ namespace TreeGaugeWpf
             if (bAnomScanAcc != null) bAnomScanAcc.Click += delegate { RunAnomaliesFileAccessScan(); };
             var bAnomAccRep = Ctrl<Button>("BtnExportAccessDeniedReport");
             if (bAnomAccRep != null) bAnomAccRep.Click += delegate { ExportAccessDeniedAnomalyReport(); };
+
+            // Santé / Propreté par dossier
+            var cmbHealthYrs = Ctrl<ComboBox>("CmbHealthColdYears");
+            if (cmbHealthYrs != null) cmbHealthYrs.SelectionChanged += delegate
+            {
+                var sel = cmbHealthYrs.SelectedItem as ComboBoxItem;
+                int yrs;
+                if (sel != null && sel.Tag != null && int.TryParse(Convert.ToString(sel.Tag), out yrs) && yrs > 0)
+                {
+                    _healthColdYears = yrs;
+                    _cachedHealthKey = "";
+                    RenderHealthSubTab(_activeNode);
+                }
+            };
+            var healthGrid = Ctrl<DataGrid>("HealthGrid");
+            if (healthGrid != null)
+            {
+                healthGrid.SelectionChanged += delegate
+                {
+                    var hr = healthGrid.SelectedItem as FolderHealthRow;
+                    SetEnabled("BtnHealthOpenExplorer", hr != null && !string.IsNullOrWhiteSpace(hr.FullPath));
+                };
+                healthGrid.MouseDoubleClick += delegate(object s, MouseButtonEventArgs e)
+                {
+                    if (!IsDataRowDoubleClick(e)) return;
+                    var hr = healthGrid.SelectedItem as FolderHealthRow;
+                    if (hr != null && hr.NodeRef != null) SelectFolderNode(hr.NodeRef, true, true, true);
+                };
+            }
+            var bHealthExp = Ctrl<Button>("BtnHealthOpenExplorer");
+            if (bHealthExp != null) bHealthExp.Click += delegate
+            {
+                var hr = healthGrid != null ? healthGrid.SelectedItem as FolderHealthRow : null;
+                if (hr != null && !string.IsNullOrWhiteSpace(hr.FullPath)) ShellHelper.OpenInExplorer(hr.FullPath, true);
+            };
+            var bHealthCsv = Ctrl<Button>("BtnExportHealthCsv");
+            if (bHealthCsv != null) bHealthCsv.Click += delegate { ExportHealthScoreCsv(); };
             var cmbAnomPs = Ctrl<ComboBox>("CmbAnomPageSize");
             if (cmbAnomPs != null) cmbAnomPs.SelectionChanged += delegate
             {
@@ -334,15 +371,111 @@ namespace TreeGaugeWpf
             };
         }
 
-        // Anomalies helpers
+        // Anomalies & Santé / Propreté helpers
+        internal void RenderHealthSubTab(FolderNode node)
+        {
+            var hg = Ctrl<DataGrid>("HealthGrid");
+            if (node == null)
+            {
+                if (hg != null) hg.ItemsSource = null;
+                SetText("LblHealthGlobalScore", "— / 100");
+                SetText("LblHealthReclaimable", "0 o");
+                SetText("LblHealthCriticalDirs", "0");
+                SetText("LblHealthBreakdown", "—");
+                SetEnabled("BtnExportHealthCsv", false);
+                SetEnabled("BtnHealthOpenExplorer", false);
+                return;
+            }
+
+            string key = node.FullPath + "|" + node.TotalFilesCount + "|" + node.TotalFoldersCount + "|" + node.RawSize + "|" + _healthColdYears + "|" + (_dupAllGroups != null ? _dupAllGroups.Count : 0);
+            if (_cachedHealthKey == key && _cachedHealthResult != null)
+            {
+                ApplyHealthUi(_cachedHealthResult);
+                return;
+            }
+
+            var dupSnapshot = _dupAllGroups;
+            int yrs = _healthColdYears;
+            Task.Run(delegate
+            {
+                var hRes = FolderHealthEngine.Analyze(node, yrs, dupSnapshot);
+                MainWindow.Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    _cachedHealthKey = key;
+                    _cachedHealthResult = hRes;
+                    if (!object.ReferenceEquals(_activeNode, node)) return;
+                    ApplyHealthUi(hRes);
+                }));
+            });
+        }
+
+        private void ApplyHealthUi(FolderHealthReportResult hRes)
+        {
+            var hg = Ctrl<DataGrid>("HealthGrid");
+            if (hRes == null)
+            {
+                if (hg != null) hg.ItemsSource = null;
+                return;
+            }
+            SetText("LblHealthGlobalScore", hRes.GlobalHealthScore + " / 100 (" + hRes.GlobalGrade + ")");
+            SetText("LblHealthReclaimable", FormatSize(hRes.TotalReclaimableBytes));
+            SetText("LblHealthCriticalDirs", hRes.CriticalFoldersCount.ToString("N0"));
+            SetText("LblHealthBreakdown",
+                FormatSize(hRes.TotalColdBytes) + " froid  •  " +
+                FormatSize(hRes.TotalDupWasteBytes) + " doublons  •  " +
+                hRes.TotalAnomalies.ToString("N0") + " anom.");
+            if (hg != null) hg.ItemsSource = hRes.Folders;
+            SetEnabled("BtnExportHealthCsv", hRes.Folders != null && hRes.Folders.Count > 0);
+            SetEnabled("BtnHealthOpenExplorer", false);
+        }
+
+        internal void ExportHealthScoreCsv()
+        {
+            if (_cachedHealthResult == null || _cachedHealthResult.Folders == null || _cachedHealthResult.Folders.Count == 0) return;
+            var rows = _cachedHealthResult.Folders.Select(h => new Dictionary<string, string>
+            {
+                {"Score", h.HealthScore.ToString()},
+                {"Note", h.Grade},
+                {"Etat", h.GradeLabel},
+                {"DossierRelatif", h.RelativePath},
+                {"GainPotentiel", h.ReclaimableStr},
+                {"GainPotentielOctets", h.ReclaimableBytes.ToString()},
+                {"TailleTotale", h.TotalSizeStr},
+                {"DonneesFroides", h.ColdStr},
+                {"Doublons", h.DupWasteStr},
+                {"Anomalies", h.AnomaliesCount.ToString()},
+                {"ActionRecommandee", h.TopActionHint},
+                {"CheminComplet", h.FullPath}
+            }).ToList();
+            ExportCsvFrench(rows, new string[]
+            {
+                "Score","Note","Etat","DossierRelatif","GainPotentiel","GainPotentielOctets",
+                "TailleTotale","DonneesFroides","Doublons","Anomalies","ActionRecommandee","CheminComplet"
+            }, "TreeGauge_Sante_Proprete_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv");
+        }
+
         internal void UpdateAnomaliesPage()
         {
             SetEnabled("BtnExportAnomAi", _anomaliesAllRows != null && _anomaliesAllRows.Count > 0);
+            bool isHealthTab = string.Equals(_anomActiveCategory, "Health", StringComparison.OrdinalIgnoreCase);
             bool isAccessTab = string.Equals(_anomActiveCategory, "AccessDenied", StringComparison.OrdinalIgnoreCase);
+
+            var pnlHealth = Ctrl<UIElement>("PanelAnomHealth");
+            if (pnlHealth != null) pnlHealth.Visibility = isHealthTab ? Visibility.Visible : Visibility.Collapsed;
+            var brdAct = Ctrl<UIElement>("BrdAnomActionsBar");
+            if (brdAct != null) brdAct.Visibility = isHealthTab ? Visibility.Collapsed : Visibility.Visible;
+            var brdPager = Ctrl<UIElement>("BrdAnomPagerBar");
+            if (brdPager != null) brdPager.Visibility = isHealthTab ? Visibility.Collapsed : Visibility.Visible;
+            var dg = Ctrl<DataGrid>("AnomaliesGrid");
+            if (dg != null) dg.Visibility = isHealthTab ? Visibility.Collapsed : Visibility.Visible;
             var accBar = Ctrl<UIElement>("BrdAnomAccessDeniedBar");
             if (accBar != null) accBar.Visibility = isAccessTab ? Visibility.Visible : Visibility.Collapsed;
 
-            var dg = Ctrl<DataGrid>("AnomaliesGrid");
+            if (isHealthTab)
+            {
+                RenderHealthSubTab(_activeNode);
+                return;
+            }
             if (_anomaliesFiltered == null || _anomaliesFiltered.Count == 0)
             {
                 if (dg != null) dg.ItemsSource = null;
@@ -387,6 +520,7 @@ namespace TreeGaugeWpf
             int acc = res != null ? res.AccessDeniedCount : 0;
             bool isEn = (_uiLanguage == "en");
 
+            SetTabHeader("TabAnomHealth",       isEn ? "🩺 Health & Priorities" : "🩺 Santé & Priorités");
             SetTabHeader("TabAnomEmptyFolders", (isEn ? "📁 Empty folders (" : "📁 Dossiers vides (") + emp.ToString("N0") + ")");
             SetTabHeader("TabAnomEmptyFiles",   (isEn ? "📄 Empty files (" : "📄 Fichiers vides (") + zer.ToString("N0") + ")");
             SetTabHeader("TabAnomTempFiles",    (isEn ? "🧹 Temp & Office (" : "🧹 Temporaires & Office (") + tmp.ToString("N0") + ")");

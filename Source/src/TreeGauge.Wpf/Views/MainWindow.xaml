@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="TreeGauge 1.0.1 — Analyseur de Stockage Entreprise (Local / SMB / SharePoint)"
+        Title="TreeGauge 1.0.2 — Analyseur de Stockage Entreprise (Local / SMB / SharePoint)"
         Height="840" Width="1400" MinHeight="600" MinWidth="960"
         ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterScreen"
@@ -2553,8 +2553,9 @@
                 <TabItem Header="⚠️ Anomalies" Tag="Anomalies">
                     <DockPanel Margin="6">
                         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                            <!-- Sous-onglets Anomalies (5 catégories séparées) -->
+                            <!-- Sous-onglets Anomalies (Santé/Propreté + 5 catégories séparées) -->
                             <TabControl x:Name="AnomSubTabs" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,5">
+                                <TabItem x:Name="TabAnomHealth" Header="🩺 Santé &amp; Priorités" Tag="Health"/>
                                 <TabItem x:Name="TabAnomEmptyFolders" Header="📁 Dossiers vides (0)" Tag="EmptyFolder"/>
                                 <TabItem x:Name="TabAnomEmptyFiles" Header="📄 Fichiers vides (0)" Tag="EmptyFile"/>
                                 <TabItem x:Name="TabAnomTempFiles" Header="🧹 Temporaires &amp; Office (0)" Tag="TempFile"/>
@@ -2574,7 +2575,7 @@
                             </Border>
 
                             <!-- Barre d'actions : Tout cocher/décocher + Corbeille groupée + Explorateur + CSV -->
-                            <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                            <Border x:Name="BrdAnomActionsBar" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="8,5">
                                 <DockPanel>
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
                                         <CheckBox x:Name="ChkAnomSelectAll" Content="Tout cocher / décocher" FontWeight="SemiBold" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
@@ -2598,7 +2599,7 @@
                             </Border>
                         </StackPanel>
 
-                        <Border DockPanel.Dock="Bottom" Background="{DynamicResource BgHeader}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,6,0,0">
+                        <Border x:Name="BrdAnomPagerBar" DockPanel.Dock="Bottom" Background="{DynamicResource BgHeader}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,6,0,0">
                             <DockPanel>
                                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
                                     <TextBlock Text="Afficher par page :" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" Foreground="{DynamicResource FgMuted}"/>
@@ -2628,8 +2629,85 @@
                             </DockPanel>
                         </Border>
 
-                        <DataGrid x:Name="AnomaliesGrid" RowHeight="28" SelectionUnit="FullRow" SelectionMode="Single"
-                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                        <Grid>
+                            <!-- Vue Score de Santé / Propreté par dossier (trié par rentabilité de nettoyage) -->
+                            <DockPanel x:Name="PanelAnomHealth" Visibility="Visible">
+                                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <UniformGrid Columns="4" Margin="0,0,0,6">
+                                        <Border Background="{DynamicResource BgKpiBlue}" BorderBrush="{DynamicResource BdKpiBlue}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,0,6,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Score global de propreté" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FgKpiBlue}"/>
+                                                <TextBlock x:Name="LblHealthGlobalScore" Text="— / 100" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource FgKpiBlue}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="{DynamicResource BgKpiGreen}" BorderBrush="{DynamicResource BdKpiGreen}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,0,6,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Gain potentiel estimé" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FgKpiGreen}"/>
+                                                <TextBlock x:Name="LblHealthReclaimable" Text="0 o" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource FgKpiGreen}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="{DynamicResource BgKpiAmber}" BorderBrush="{DynamicResource BdKpiAmber}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,0,6,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Dossiers prioritaires (&lt; 50)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FgKpiAmber}"/>
+                                                <TextBlock x:Name="LblHealthCriticalDirs" Text="0" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource FgKpiAmber}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Padding="10,7">
+                                            <StackPanel>
+                                                <TextBlock Text="Composition (Froid / Doublons / Anom.)" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FgSubtle}"/>
+                                                <TextBlock x:Name="LblHealthBreakdown" Text="—" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource FgPrimary}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+                                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                                        <DockPanel>
+                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                                <Button x:Name="BtnExportHealthCsv" Content="📥 Export CSV" Style="{StaticResource RibbonBtn}" Height="28" Padding="10,0" Margin="0,0,6,0" IsEnabled="False" ToolTip="Exporter le classement Santé / Propreté des dossiers en CSV"/>
+                                                <Button x:Name="BtnHealthOpenExplorer" Style="{StaticResource RibbonBtn}" Background="{DynamicResource BgBtnWarn}" Foreground="{DynamicResource FgBtnWarn}" BorderBrush="{DynamicResource BdBtnWarn}" Width="34" Height="28" Padding="0" IsEnabled="False" ToolTip="Ouvrir le dossier sélectionné dans l'Explorateur Windows">
+                                                    <Canvas Width="16" Height="14">
+                                                        <Path Fill="#E0A82E" Stroke="#B8800C" StrokeThickness="0.6" Data="M 0.8,3 A 1.3,1.3 0 0 1 2.1,1.7 H 6.1 L 7.6,3.4 H 13.9 A 1.3,1.3 0 0 1 15.2,4.7 V 11.7 A 1.3,1.3 0 0 1 13.9,13 H 2.1 A 1.3,1.3 0 0 1 0.8,11.7 Z"/>
+                                                        <Path Fill="#F9D66B" Data="M 1.2,4.8 H 14.8 V 11.6 A 1,1 0 0 1 13.8,12.6 H 2.2 A 1,1 0 0 1 1.2,11.6 Z"/>
+                                                    </Canvas>
+                                                </Button>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="Seuil données froides :" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource FgSecondary}" Margin="0,0,6,0"/>
+                                                <ComboBox x:Name="CmbHealthColdYears" Width="95" Height="26" SelectedIndex="1" Margin="0,0,12,0">
+                                                    <ComboBoxItem Content="&gt; 1 an" Tag="1"/>
+                                                    <ComboBoxItem Content="&gt; 2 ans" Tag="2"/>
+                                                    <ComboBoxItem Content="&gt; 3 ans" Tag="3"/>
+                                                    <ComboBoxItem Content="&gt; 5 ans" Tag="5"/>
+                                                </ComboBox>
+                                                <TextBlock Text="Trié par rentabilité de nettoyage (double-clic pour ouvrir le dossier)." VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource FgMuted}" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <DataGrid x:Name="HealthGrid" RowHeight="28" SelectionUnit="FullRow" SelectionMode="Single"
+                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="Score" SortMemberPath="HealthScore" Width="95">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding ScoreStr}" Foreground="{Binding GradeBrush}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="État" Binding="{Binding GradeLabel}" SortMemberPath="HealthScore" Width="105"/>
+                                        <DataGridTextColumn Header="Dossier (relatif)" Binding="{Binding RelativePath}" Width="240"/>
+                                        <DataGridTextColumn Header="Gain potentiel" Binding="{Binding ReclaimableStr}" SortMemberPath="ReclaimableBytes" Width="105"/>
+                                        <DataGridTextColumn Header="Taille totale" Binding="{Binding TotalSizeStr}" SortMemberPath="TotalBytes" Width="95"/>
+                                        <DataGridTextColumn Header="Données froides" Binding="{Binding ColdStr}" SortMemberPath="ColdBytes" Width="125"/>
+                                        <DataGridTextColumn Header="Doublons" Binding="{Binding DupWasteStr}" SortMemberPath="DupWasteBytes" Width="115"/>
+                                        <DataGridTextColumn Header="Anomalies" Binding="{Binding AnomaliesCount}" Width="75"/>
+                                        <DataGridTextColumn Header="Action prioritaire recommandée" Binding="{Binding TopActionHint}" Width="Auto" MinWidth="260"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+
+                            <DataGrid x:Name="AnomaliesGrid" RowHeight="28" SelectionUnit="FullRow" SelectionMode="Single" Visibility="Collapsed"
+                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                             <DataGrid.ContextMenu>
                                 <ContextMenu Style="{StaticResource ThemedContextMenu}" x:Name="AnomContextMenu">
                                     <MenuItem Style="{StaticResource ThemedMenuItem}" x:Name="CtxAnomOpenFile" Header="📄 Ouvrir le fichier"/>
@@ -2659,6 +2737,7 @@
                                 <DataGridTextColumn Header="Chemin complet" Binding="{Binding FullPath}" Width="Auto" MinWidth="360"/>
                             </DataGrid.Columns>
                         </DataGrid>
+                        </Grid>
                     </DockPanel>
                 </TabItem>
 
@@ -3410,7 +3489,7 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock x:Name="LblAideTitle" Text="TreeGauge 1.0.1 — Aide rapide &amp; Guide pratique" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgKpiBlue}"/>
+                                        <TextBlock x:Name="LblAideTitle" Text="TreeGauge 1.0.2 — Aide rapide &amp; Guide pratique" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FgKpiBlue}"/>
                                         <TextBlock x:Name="LblAideSubtitle" Text="Analyseur d'espace disque haute performance sans droits administrateur pour lecteurs locaux, partages réseau SMB et bibliothèques SharePoint." Foreground="{DynamicResource FgKpiBlue}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </DockPanel>

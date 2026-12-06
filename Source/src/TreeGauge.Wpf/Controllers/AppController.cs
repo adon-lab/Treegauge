@@ -150,15 +150,18 @@ namespace TreeGaugeWpf
         private string _lastTreemapExt = "";
         private bool _treemapPanelOpen;
 
-        // Anomalies
+        // Anomalies & Santé / Propreté
         private List<AnomalyItem> _anomaliesAllRows;
         private List<AnomalyItem> _anomaliesFiltered;
         private string _cachedAnomKey = "";
         private AnomaliesReportResult _cachedAnomResult;
         private int _anomPageIndex = 1;
         private int _anomPageSize = 100;
-        private string _anomActiveCategory = "EmptyFolder";
+        private string _anomActiveCategory = "Health";
         private bool _isAnomFileAccessScanning;
+        private string _cachedHealthKey = "";
+        private FolderHealthReportResult _cachedHealthResult;
+        private int _healthColdYears = 2;
 
         // Doublons
         private List<DuplicateGroup> _dupAllGroups;
@@ -690,6 +693,7 @@ namespace TreeGaugeWpf
                 "ArchRecGrid",
                 "ArchFilesGrid",
                 "AnomaliesGrid",
+                "HealthGrid",
                 "DuplicatesGrid",
                 "TreemapFilesGrid",
                 "DiffFilesGrid",

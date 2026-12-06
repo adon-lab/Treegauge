@@ -30,7 +30,7 @@
                         </ProgressBar>
                     </Border>
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="v1.0.1" Foreground="#60CDFF" FontFamily="Segoe UI Variable, Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock DockPanel.Dock="Right" Text="v1.0.2" Foreground="#60CDFF" FontFamily="Segoe UI Variable, Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
                         <TextBlock x:Name="LblSplashStatus" Text="Démarrage de TreeGauge..." Foreground="#CBD5E1" FontFamily="Segoe UI Variable, Segoe UI" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                 </StackPanel>
