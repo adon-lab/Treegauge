@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>false</UseWindowsForms>
+    <RootNamespace>TreeGaugeCore</RootNamespace>
+    <AssemblyName>TreeGauge.Core</AssemblyName>
+    <Platforms>AnyCPU;x64</Platforms>
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+    <!-- Zéro dépendance NuGet externe : 100 % .NET 8 BCL + Win32 P/Invoke natif -->
+  </PropertyGroup>
+</Project>

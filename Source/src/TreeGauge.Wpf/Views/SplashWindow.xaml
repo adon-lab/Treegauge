@@ -1,0 +1,40 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False" Topmost="True"
+        ResizeMode="NoResize" Width="700" Height="518"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Border Margin="16" CornerRadius="14" Background="#16181C" BorderBrush="#3B4252" BorderThickness="1.2">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity="0.55" Color="#000000"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" x:Name="ImgSplashBorder" CornerRadius="13,13,0,0" Background="#16181C"/>
+
+            <Border Grid.Row="1" Background="#111317" CornerRadius="0,0,13,13" BorderBrush="#262B35" BorderThickness="0,1,0,0" Padding="18,10,18,12">
+                <StackPanel>
+                    <Border CornerRadius="3" ClipToBounds="True" Background="#1F2430" Height="5" Margin="0,0,0,7">
+                        <ProgressBar x:Name="SplashProgress" Minimum="0" Maximum="100" Value="12" Height="5" Background="Transparent" BorderThickness="0">
+                            <ProgressBar.Foreground>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#0EA5E9" Offset="0.0"/>
+                                    <GradientStop Color="#38BDF8" Offset="0.6"/>
+                                    <GradientStop Color="#F97316" Offset="1.0"/>
+                                </LinearGradientBrush>
+                            </ProgressBar.Foreground>
+                        </ProgressBar>
+                    </Border>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="v1.0.0" Foreground="#60CDFF" FontFamily="Segoe UI Variable, Segoe UI" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="LblSplashStatus" Text="Démarrage de TreeGauge..." Foreground="#CBD5E1" FontFamily="Segoe UI Variable, Segoe UI" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

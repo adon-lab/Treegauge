@@ -1,0 +1,27 @@
+Windows Registry Editor Version 5.00
+
+; =============================================================================
+; TreeGauge 1.0.0 — Modèle de stratégie centrale GPO (IT / OT)
+; Clé : HKLM\SOFTWARE\Policies\TreeGauge
+; Déployez via GPO (Préférences Registre / ADMX) selon votre niveau de durcissement.
+; Valeur 0 = Autorisé, 1 = Bloqué / Imposé.
+; =============================================================================
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\TreeGauge]
+; Mode OT durci global (1 = désactive IA + Azure + SharePoint + force PseudonymizeAI)
+"OtHardenedMode"=dword:00000000
+
+; Désactiver totalement l'Assistant IA (exports CSV IA et ouverture navigateur IA)
+"DisableAI"=dword:00000000
+
+; Imposer la pseudonymisation des chemins et propriétaires dans les exports IA
+"PseudonymizeAI"=dword:00000001
+
+; Désactiver totalement le connecteur Azure Storage Explorer
+"DisableAzure"=dword:00000000
+
+; Désactiver totalement l'analyse SharePoint / OneDrive REST
+"DisableSharePoint"=dword:00000000
+
+; Bloquer tout téléchargement automatique réseau (verrouillé par défaut en 1.0.0)
+"DisableAutoDownload"=dword:00000001

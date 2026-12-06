@@ -1,0 +1,23 @@
+# Build artifacts (.NET / Visual Studio / MSBuild)
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.pdb
+*.nupkg
+TestResults/
+
+# Compiled binaries (distributed via GitHub Releases)
+*.exe
+*.dll
+
+# Local audit drafts / temporary files
+Docs/CLAUDE_SOC*
+*.tmp
+*.bak
+~$*
+Thumbs.db
+desktop.ini
+.DS_Store

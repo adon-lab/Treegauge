@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>TreeGaugeWpf</RootNamespace>
+    <AssemblyName>TreeGauge</AssemblyName>
+    <Platforms>AnyCPU;x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationIcon>Resources\TreeGauge.ico</ApplicationIcon>
+    <ApplicationManifest>Resources\app.manifest</ApplicationManifest>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <StartupObject>TreeGaugeWpf.App</StartupObject>
+
+    <!-- Optimisations de publication Single-File Self-Contained & vitesse de démarrage (.NET 8) -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>true</PublishReadyToRunComposite>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeAllContentForSelfExtract>false</IncludeAllContentForSelfExtract>
+
+    <!-- Performances JIT / GC / Mémoire -->
+    <TieredCompilation>true</TieredCompilation>
+    <TieredPGO>true</TieredPGO>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <!-- Durcissement & réduction de taille en Release -->
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+    <HighEntropyVA>true</HighEntropyVA>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TreeGauge.Core\TreeGauge.Core.csproj" />
+  </ItemGroup>
+
+  <!-- MainWindow.xaml et SplashWindow.xaml sont chargés dynamiquement depuis les ressources embarquées (thèmes dynamiques + zéro dépendance BAML) -->
+  <ItemGroup>
+    <Page Remove="Views\MainWindow.xaml" />
+    <Page Remove="Views\SplashWindow.xaml" />
+    <EmbeddedResource Include="Views\MainWindow.xaml" LogicalName="TreeGauge.MainWindow.xaml" />
+    <EmbeddedResource Include="Views\SplashWindow.xaml" LogicalName="TreeGauge.SplashWindow.xaml" />
+    <EmbeddedResource Include="Resources\Splash.jpg" LogicalName="TreeGauge.Splash.jpg" />
+    <EmbeddedResource Include="Resources\I18nBundle.json" LogicalName="TreeGauge.I18nBundle.json" />
+    <Resource Include="Resources\TreeGauge.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Policies\TreeGauge_GPO_Template.reg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
